@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#14213d">
+<title>AI Voice Agents - check-in</title>
+<style>
+:root { --ink:#14213d; --muted:#5b6475; --line:#cfd5e2; --bg:#eef1f8; --card:#ffffff; --accent:#1f4fd8; --soft:#e8eefc; --ok:#12805c; --bad:#b3261e; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { font: 17px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--ink); background: var(--bg); -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+.wrap { max-width: 520px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+.top { background: var(--ink); color: #fff; padding: 18px 20px 16px; }
+.brand { font-size: 20px; font-weight: 700; letter-spacing: .2px; }
+.sub { font-size: 14px; opacity: .8; margin-top: 2px; }
+main { padding: 16px 14px 8px; flex: 1; }
+.card { display: none; background: var(--card); border-radius: 16px; padding: 22px 18px 20px; box-shadow: 0 1px 3px rgba(20,33,61,.12); }
+.card.on { display: block; }
+.center { text-align: center; }
+h1 { font-size: 24px; line-height: 1.2; margin: 0 0 14px; }
+h2 { font-size: 20px; line-height: 1.3; margin: 0 0 14px; }
+h2.q2 { margin-top: 24px; }
+p { margin: 0 0 14px; }
+label { display: block; font-weight: 600; margin: 14px 0 6px; }
+.soft { font-weight: 400; color: var(--muted); }
+input { width: 100%; font: inherit; font-size: 18px; color: var(--ink); background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 13px 14px; outline: none; -webkit-appearance: none; appearance: none; }
+input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--soft); }
+input.code { font-size: 34px; font-weight: 700; letter-spacing: .45em; text-align: center; padding-left: .45em; font-variant-numeric: tabular-nums; }
+input.word { margin-bottom: 10px; }
+.hint, .mini { font-size: 14px; color: var(--muted); margin: 6px 0 0; }
+.kicker { font-size: 14px; color: var(--muted); margin: 0 0 2px; text-transform: uppercase; letter-spacing: .06em; }
+.err { color: var(--bad); font-weight: 600; font-size: 15px; min-height: 0; margin: 10px 0 0; }
+.err:empty { display: none; }
+.btn { display: block; width: 100%; font: inherit; font-size: 18px; font-weight: 700; color: #fff; background: var(--accent); border: 2px solid var(--accent); border-radius: 12px; padding: 14px 16px; margin-top: 16px; cursor: pointer; touch-action: manipulation; }
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.wait { opacity: .75; }
+.btn.ghost { background: #fff; color: var(--accent); }
+.link { font: inherit; font-size: 14px; color: var(--accent); background: none; border: 0; padding: 4px 0; text-decoration: underline; cursor: pointer; }
+.pill { display: inline-block; font-size: 14px; font-weight: 700; border-radius: 999px; padding: 5px 12px; margin: 0 0 14px; }
+.pill.ok { color: var(--ok); background: #e2f4ec; }
+.opts { display: grid; gap: 10px; }
+.opt { position: relative; width: 100%; text-align: left; font: inherit; font-size: 17px; color: var(--ink); background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 13px 44px 13px 14px; cursor: pointer; touch-action: manipulation; }
+.opt::after { content: ""; position: absolute; right: 14px; top: 50%; width: 20px; height: 20px; margin-top: -10px; border: 2px solid var(--line); border-radius: 50%; }
+.opt.multi::after { border-radius: 6px; }
+.opt.sel { border-color: var(--accent); background: var(--soft); font-weight: 600; }
+.opt.sel::after { border-color: var(--accent); background: var(--accent); box-shadow: inset 0 0 0 4px #fff; }
+.note { font-size: 14px; color: var(--muted); margin: -8px 0 12px; }
+.tick { width: 72px; height: 72px; line-height: 72px; border-radius: 50%; background: #e2f4ec; color: var(--ok); font-size: 40px; font-weight: 700; margin: 6px auto 16px; }
+.foot { font-size: 12px; color: var(--muted); text-align: center; padding: 12px 18px 20px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">AI Voice Agents</div>
+    <div class="sub" id="sub">Class check-in</div>
+  </header>
+  <main>
+    <section id="v-email" class="card on">
+      <form id="f-email" novalidate>
+        <h1>Check in</h1>
+        <label for="email">Your HEC email</label>
+        <input id="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="firstname.lastname@hec.edu" enterkeyhint="go">
+        <p class="hint">You can leave out "@hec.edu".</p>
+        <p class="err" id="e-email" role="alert"></p>
+        <button class="btn" id="b-email" type="submit">Continue</button>
+      </form>
+    </section>
+
+    <section id="v-id" class="card">
+      <form id="f-id" novalidate>
+        <div id="id-found">
+          <p class="kicker">Checking in as</p>
+          <h1 id="who"></h1>
+          <p class="mini"><button type="button" class="link" id="notme">Not you? Change email</button></p>
+        </div>
+        <div id="id-ask" hidden>
+          <h1>We can't find that email</h1>
+          <p><b id="typed"></b> is not on the class list. An HEC email usually looks like firstname.lastname@hec.edu.</p>
+          <button type="button" class="btn" id="fix">Fix my email</button>
+          <button type="button" class="btn ghost" id="sure">My email is correct</button>
+        </div>
+        <div id="id-name" hidden>
+          <h1>Tell us who you are</h1>
+          <p class="mini">Email: <b id="typed2"></b> · <button type="button" class="link" id="fix2">change</button></p>
+          <label for="first">First name</label>
+          <input id="first" autocomplete="given-name" maxlength="60">
+          <label for="last">Last name</label>
+          <input id="last" autocomplete="family-name" maxlength="60">
+        </div>
+        <div id="id-code">
+          <label for="code">Room code <span class="soft">shown on the classroom screen</span></label>
+          <input id="code" class="code" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="4" placeholder="0000" enterkeyhint="go">
+          <p class="err" id="e-id" role="alert"></p>
+          <button class="btn" id="b-id" type="submit">Check in</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="v-q" class="card">
+      <form id="f-q" novalidate>
+        <p class="pill ok">&#10003; You're checked in</p>
+        <h2 id="q-text"></h2>
+        <div id="q-body"></div>
+        <p class="err" id="e-q" role="alert"></p>
+        <button class="btn" id="b-q" type="submit">Send my answer</button>
+      </form>
+    </section>
+
+    <section id="v-done" class="card center">
+      <div class="tick">&#10003;</div>
+      <h1 id="done-h">You're checked in</h1>
+      <p id="done-p"></p>
+      <button type="button" class="btn ghost" id="again">Change my answer</button>
+    </section>
+
+    <section id="v-closed" class="card center">
+      <h1>Check-in is not open</h1>
+      <p>Wait until the room code is on the classroom screen, then try again.</p>
+      <button type="button" class="btn" id="retry">Try again</button>
+    </section>
+  </main>
+  <footer class="foot">HEC Paris. Your email and answer are saved for the course instructors only.</footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var API = 'https://script.google.com/macros/s/AKfycbzhKc2Oyd7Tu--AMCF33ZdPUlsduUzsjFuvFsXyx1RR6M-MWRc35DEJV5jOpO5jxaQy/exec';
+  var $ = function (id) { return document.getElementById(id); };
+  var LS = {
+    get: function (k) { try { return localStorage.getItem('hec.' + k) || ''; } catch (e) { return ''; } },
+    set: function (k, v) { try { localStorage.setItem('hec.' + k, v); } catch (e) {} }
+  };
+  // A random id kept on this phone. It only helps spot two check-ins made from one phone.
+  var device = LS.get('device');
+  if (!device) { device = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); LS.set('device', device); }
+
+  var st = { email: '', first: '', last: '', found: false, code: '', q: null, a1: null, a2: null, multi: [] };
+  var VIEWS = ['email', 'id', 'q', 'done', 'closed'];
+
+  function show(v) {
+    VIEWS.forEach(function (x) { $('v-' + x).classList.toggle('on', x === v); });
+    window.scrollTo(0, 0);
+  }
+  function on(id, flag) { $(id).hidden = !flag; }
+  function err(id, msg) { $(id).textContent = msg || ''; }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  // A busy server or a weak signal is retried quietly for about 40 seconds.
+  // Every call is safe to repeat: the server keeps one row per email per session.
+  async function api(body) {
+    var waits = [700, 1200, 2000, 3000, 4500, 6000, 8000];
+    for (var i = 0; ; i++) {
+      var ctl = new AbortController();
+      var timer = setTimeout(function () { ctl.abort(); }, 35000);
+      try {
+        var res = await fetch(API, {
+          method: 'POST', body: JSON.stringify(body),
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          redirect: 'follow', credentials: 'omit', cache: 'no-store', signal: ctl.signal
+        });
+        var j = JSON.parse(await res.text());
+        clearTimeout(timer);
+        if (j && (j.ok || (j.err && j.err !== 'busy' && j.err !== 'server'))) return j;
+        throw new Error('retry');
+      } catch (e) {
+        clearTimeout(timer);
+        if (i >= waits.length) return { ok: false, err: 'network' };
+        await sleep(waits[i] * (0.7 + Math.random() * 0.6));
+      }
+    }
+  }
+
+  var slow = null;
+  function busy(btn, flag) {
+    clearTimeout(slow);
+    btn.disabled = flag;
+    btn.classList.toggle('wait', flag);
+    if (flag) {
+      btn.dataset.label = btn.textContent;
+      btn.textContent = 'One moment...';
+      slow = setTimeout(function () { btn.textContent = 'Still sending, keep this page open...'; }, 6000);
+    } else if (btn.dataset.label) {
+      btn.textContent = btn.dataset.label;
+    }
+  }
+  function problem(r) {
+    if (r.err === 'network') return 'No connection to the server. Check your signal and tap again.';
+    if (r.err === 'email') return 'That email does not look right. Check it and try again.';
+    return 'Something went wrong. Tap again.';
+  }
+
+  /* 1. email */
+  $('email').value = LS.get('email');
+  $('f-email').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    if ($('b-email').disabled) return;
+    var v = $('email').value.trim().toLowerCase().replace(/\s+/g, '');
+    if (v && v.indexOf('@') < 0) v += '@hec.edu';
+    if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(v)) {
+      return err('e-email', 'Type your HEC email, for example firstname.lastname@hec.edu');
+    }
+    err('e-email', '');
+    $('email').value = v;
+    busy($('b-email'), true);
+    var r = await api({ a: 'lookup', email: v });
+    busy($('b-email'), false);
+    if (!r.ok) return err('e-email', problem(r));
+    if (!r.open) return show('closed');
+    st.email = v; st.found = !!r.found; st.first = r.first || ''; st.last = r.last || '';
+    $('sub').textContent = r.label || 'Class check-in';
+    $('typed').textContent = v; $('typed2').textContent = v;
+    $('who').textContent = (st.first + ' ' + st.last).trim();
+    $('code').value = '';
+    idMode(st.found ? 'found' : 'ask');
+    show('id');
+    if (st.found) $('code').focus();
+  });
+
+  /* 2. name and room code */
+  function idMode(mode) {
+    on('id-found', mode === 'found');
+    on('id-ask', mode === 'ask');
+    on('id-name', mode === 'name');
+    on('id-code', mode !== 'ask');
+    err('e-id', '');
+  }
+  function backToEmail() { show('email'); $('email').focus(); }
+  $('notme').addEventListener('click', backToEmail);
+  $('fix').addEventListener('click', backToEmail);
+  $('fix2').addEventListener('click', backToEmail);
+  $('sure').addEventListener('click', function () { idMode('name'); $('first').focus(); });
+  $('code').addEventListener('input', function () {
+    this.value = this.value.replace(/\D/g, '').slice(0, 4);
+    if (this.value.length === 4 && st.found && !$('b-id').disabled) $('b-id').click();
+  });
+
+  $('f-id').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    if ($('b-id').disabled) return;
+    var code = $('code').value.replace(/\D/g, '');
+    var first = st.found ? st.first : $('first').value.trim();
+    var last = st.found ? st.last : $('last').value.trim();
+    if (!st.found && (!first || !last)) return err('e-id', 'Type your first and last name.');
+    if (code.length !== 4) return err('e-id', 'Type the 4-digit room code shown on the classroom screen.');
+    err('e-id', '');
+    busy($('b-id'), true);
+    var r = await api({ a: 'checkin', email: st.email, first: first, last: last, code: code, device: device });
+    busy($('b-id'), false);
+    if (!r.ok) {
+      if (r.err === 'code') {
+        $('code').value = '';
+        $('code').focus();
+        return err('e-id', 'That code does not match. Look at the classroom screen and try again.');
+      }
+      if (r.err === 'closed') return show('closed');
+      if (r.err === 'name') return err('e-id', 'Type your first and last name.');
+      return err('e-id', problem(r));
+    }
+    st.code = code; st.first = r.first; st.last = r.last; st.q = r.q;
+    LS.set('email', st.email);
+    $('sub').textContent = r.label || 'Class check-in';
+    if (!r.q || r.q.type === 'none') return finish(false);
+    drawQuestion(r.q, r.prev);
+    show('q');
+  });
+
+  /* 3. the question */
+  function choices(opts, multi, pre, cb) {
+    var box = document.createElement('div');
+    box.className = 'opts';
+    box.setAttribute('role', multi ? 'group' : 'radiogroup');
+    var picked = [];
+    function pick(b, o) {
+      if (multi) {
+        var i = picked.indexOf(o);
+        if (i >= 0) picked.splice(i, 1); else picked.push(o);
+        b.classList.toggle('sel', i < 0);
+        b.setAttribute('aria-checked', String(i < 0));
+        cb(picked.slice());
+      } else {
+        Array.prototype.forEach.call(box.children, function (x) {
+          x.classList.remove('sel');
+          x.setAttribute('aria-checked', 'false');
+        });
+        b.classList.add('sel');
+        b.setAttribute('aria-checked', 'true');
+        cb(o);
+      }
+    }
+    opts.forEach(function (o) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'opt' + (multi ? ' multi' : '');
+      b.textContent = o;
+      b.setAttribute('role', multi ? 'checkbox' : 'radio');
+      b.setAttribute('aria-checked', 'false');
+      b.addEventListener('click', function () { pick(b, o); });
+      box.appendChild(b);
+      if (pre && (multi ? pre.indexOf(o) >= 0 : pre === o)) pick(b, o);
+    });
+    return box;
+  }
+  function wordsNow() {
+    var out = [];
+    Array.prototype.forEach.call(document.querySelectorAll('#q-body input.word'), function (i) {
+      var v = i.value.replace(/\s+/g, ' ').trim();
+      if (v) out.push(v);
+    });
+    return out;
+  }
+  function ready() {
+    var q = st.q || {}, good = false;
+    if (q.type === 'single') good = !!st.a1;
+    else if (q.type === 'two-part') good = !!st.a1 && !!st.a2;
+    else if (q.type === 'multi') good = st.multi.length > 0;
+    else if (q.type === 'cloud') good = wordsNow().length > 0;
+    $('b-q').disabled = !good;
+    return good;
+  }
+  function drawQuestion(q, prev) {
+    st.q = q; st.a1 = null; st.a2 = null; st.multi = [];
+    err('e-q', '');
+    $('q-text').textContent = q.q;
+    var body = $('q-body');
+    body.textContent = '';
+    if (q.type === 'single' || q.type === 'two-part') {
+      body.appendChild(choices(q.opts, false, prev && prev[0], function (v) { st.a1 = v; ready(); }));
+      if (q.type === 'two-part') {
+        var h = document.createElement('h2');
+        h.className = 'q2';
+        h.textContent = q.q2;
+        body.appendChild(h);
+        body.appendChild(choices(q.opts2, false, prev && prev[1], function (v) { st.a2 = v; ready(); }));
+      }
+    } else if (q.type === 'multi') {
+      var n = document.createElement('p');
+      n.className = 'note';
+      n.textContent = 'Pick all that apply.';
+      body.appendChild(n);
+      body.appendChild(choices(q.opts, true, prev && prev[0] ? prev[0].split('; ') : null,
+        function (list) { st.multi = list; ready(); }));
+    } else if (q.type === 'cloud') {
+      var old = prev && prev[0] ? prev[0].split('; ') : [];
+      for (var i = 0; i < 3; i++) {
+        var inp = document.createElement('input');
+        inp.className = 'word';
+        inp.maxLength = 30;
+        inp.setAttribute('autocapitalize', 'off');
+        inp.setAttribute('autocomplete', 'off');
+        inp.setAttribute('aria-label', 'Answer ' + (i + 1));
+        inp.placeholder = i === 0 ? 'A word or a short phrase' : 'Another one (optional)';
+        inp.value = old[i] || '';
+        inp.addEventListener('input', ready);
+        body.appendChild(inp);
+      }
+    }
+    ready();
+  }
+
+  $('f-q').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    if ($('b-q').disabled || !ready()) return;
+    var q = st.q;
+    var body = { a: 'answer', email: st.email, first: st.first, last: st.last, code: st.code, device: device };
+    if (q.type === 'multi') body.a1 = st.multi;
+    else if (q.type === 'cloud') body.a1 = wordsNow();
+    else { body.a1 = st.a1; body.a2 = st.a2; }
+    err('e-q', '');
+    busy($('b-q'), true);
+    var r = await api(body);
+    busy($('b-q'), false);
+    if (!r.ok) {
+      if (r.err === 'closed') return finish(false, 'The session closed before your answer arrived. Your check-in is saved.');
+      if (r.err === 'code') {
+        idMode(st.found ? 'found' : 'name');
+        $('code').value = '';
+        show('id');
+        return err('e-id', 'The room code changed. Type the new one from the classroom screen.');
+      }
+      return err('e-q', r.err === 'answer' ? 'Pick an answer first.' : problem(r));
+    }
+    finish(true);
+  });
+
+  /* 4. done */
+  function finish(answered, note) {
+    $('done-h').textContent = "You're checked in" + (st.first ? ', ' + st.first : '');
+    $('done-p').textContent = note || (answered ? 'Your answer is in. Watch the classroom screen.'
+      : 'Nothing else to do. Enjoy the session.');
+    on('again', answered && !note);
+    show('done');
+  }
+  $('again').addEventListener('click', function () { show('q'); });
+  $('retry').addEventListener('click', backToEmail);
+})();
+</script>
+</body>
+</html>
