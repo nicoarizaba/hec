@@ -30,6 +30,7 @@ input { width: 100%; font: inherit; font-size: 18px; color: var(--ink); backgrou
 input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--soft); }
 input.code { font-size: 34px; font-weight: 700; letter-spacing: .45em; text-align: center; padding-left: .45em; font-variant-numeric: tabular-nums; }
 input.word { margin-bottom: 10px; }
+input.other { margin: 10px 0 0; }
 .hint, .mini { font-size: 14px; color: var(--muted); margin: 6px 0 0; }
 .kicker { font-size: 14px; color: var(--muted); margin: 0 0 2px; text-transform: uppercase; letter-spacing: .06em; }
 .err { color: var(--bad); font-weight: 600; font-size: 15px; min-height: 0; margin: 10px 0 0; }
@@ -141,6 +142,8 @@ input.word { margin-bottom: 10px; }
   if (!device) { device = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); LS.set('device', device); }
 
   var st = { email: '', first: '', last: '', found: false, code: '', q: null, a1: null, a2: null, multi: [] };
+  var OTHER = /^other\b/i;   // an option named "Other" opens a box to type which one
+  var other = null, drawing = false;
   var VIEWS = ['email', 'id', 'q', 'done', 'closed'];
 
   function show(v) {
@@ -306,6 +309,26 @@ input.word { margin-bottom: 10px; }
     });
     return box;
   }
+  // The "Other" box shows only while that option is picked.
+  function otherBox(opts, text) {
+    other = null;
+    if (!opts.some(function (o) { return OTHER.test(o); })) return;
+    other = document.createElement('input');
+    other.className = 'other';
+    other.maxLength = 40;
+    other.hidden = true;
+    other.setAttribute('autocomplete', 'off');
+    other.setAttribute('aria-label', 'Other: which one?');
+    other.placeholder = 'Which one?';
+    other.value = text || '';
+  }
+  function syncOther(picked) {
+    if (!other) return;
+    var want = [].concat(picked || []).some(function (o) { return OTHER.test(o); });
+    var opening = want && other.hidden;
+    other.hidden = !want;
+    if (opening && !drawing) other.focus();
+  }
   function wordsNow() {
     var out = [];
     Array.prototype.forEach.call(document.querySelectorAll('#q-body input.word'), function (i) {
@@ -329,8 +352,12 @@ input.word { margin-bottom: 10px; }
     $('q-text').textContent = q.q;
     var body = $('q-body');
     body.textContent = '';
+    other = null;
+    drawing = true;
+    if (q.type === 'single' || q.type === 'multi') otherBox(q.opts, prev && prev[1]);
     if (q.type === 'single' || q.type === 'two-part') {
-      body.appendChild(choices(q.opts, false, prev && prev[0], function (v) { st.a1 = v; ready(); }));
+      body.appendChild(choices(q.opts, false, prev && prev[0], function (v) { st.a1 = v; syncOther(v); ready(); }));
+      if (other) body.appendChild(other);
       if (q.type === 'two-part') {
         var h = document.createElement('h2');
         h.className = 'q2';
@@ -344,22 +371,27 @@ input.word { margin-bottom: 10px; }
       n.textContent = 'Pick all that apply.';
       body.appendChild(n);
       body.appendChild(choices(q.opts, true, prev && prev[0] ? prev[0].split('; ') : null,
-        function (list) { st.multi = list; ready(); }));
+        function (list) { st.multi = list; syncOther(list); ready(); }));
+      if (other) body.appendChild(other);
     } else if (q.type === 'cloud') {
+      var hint = document.createElement('p');
+      hint.className = 'note';
+      hint.textContent = 'Up to three answers, one per box.';
+      body.appendChild(hint);
       var old = prev && prev[0] ? prev[0].split('; ') : [];
       for (var i = 0; i < 3; i++) {
         var inp = document.createElement('input');
         inp.className = 'word';
-        inp.maxLength = 30;
-        inp.setAttribute('autocapitalize', 'off');
+        inp.maxLength = 40;
         inp.setAttribute('autocomplete', 'off');
         inp.setAttribute('aria-label', 'Answer ' + (i + 1));
-        inp.placeholder = i === 0 ? 'A word or a short phrase' : 'Another one (optional)';
+        inp.placeholder = i === 0 ? 'Your answer' : 'Another one (optional)';
         inp.value = old[i] || '';
         inp.addEventListener('input', ready);
         body.appendChild(inp);
       }
     }
+    drawing = false;
     ready();
   }
 
@@ -371,6 +403,7 @@ input.word { margin-bottom: 10px; }
     if (q.type === 'multi') body.a1 = st.multi;
     else if (q.type === 'cloud') body.a1 = wordsNow();
     else { body.a1 = st.a1; body.a2 = st.a2; }
+    if (other && !other.hidden) body.other = other.value.replace(/\s+/g, ' ').trim();
     err('e-q', '');
     busy($('b-q'), true);
     var r = await api(body);
